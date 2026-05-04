@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ka">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Messenger</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="main-wrapper">
+      <div class="top-container">
+        <fieldset>
+          <legend>Send Message</legend>
+          <label>Target user:</label>
+          <input
+            type="text"
+            id="send-target"
+            placeholder="Who are you sending it to?"
+          />
+
+          <label>Message:</label>
+          <input type="text" id="send-msg" placeholder="Type your message..." />
+
+          <button onclick="sendMessage()">Send Message</button>
+        </fieldset>
+
+        <fieldset>
+          <legend>Register User</legend>
+          <label>Username:</label>
+          <input type="text" id="reg-user" placeholder="Create Username" />
+
+          <label>Password:</label>
+          <input type="password" id="reg-pass" placeholder="Add Password" />
+
+          <button onclick="registerUser()" style="background-color: #007bff">
+            Register
+          </button>
+        </fieldset>
+      </div>
+
+      <fieldset>
+        <legend>Inbox</legend>
+        <label>Username:</label>
+        <input type="text" id="inbox-user" placeholder="Your Name" />
+
+        <label>Password:</label>
+        <input type="password" id="inbox-pass" placeholder="Your Password" />
+
+        <button onclick="checkInbox()" style="background-color: #6f42c1">
+          Check Inbox
+        </button>
+
+        <h3 id="inbox-header"></h3>
+
+        <ul id="message-list"></ul>
+      </fieldset>
+    </div>
+
+    <script>
+      function registerUser() {
+        const user = document.getElementById("reg-user").value;
+        const pass = document.getElementById("reg-pass").value;
+
+        fetch("/messenger/user", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: user, password: pass }),
+        }).then((res) => {
+          if (res.status === 201) {
+            alert("Registration Successful");
+            document.getElementById("reg-user").value = "";
+            document.getElementById("reg-pass").value = "";
+          } else if (res.status === 409) {
+            alert("User taken");
+          } else if (res.status === 422) {
+            alert("Please fill all fields");
+          }
+        });
+      }
+
+      function sendMessage() {
+        const target = document.getElementById("send-target").value;
+        const msg = document.getElementById("send-msg").value;
+
+        fetch("/messenger/message", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: target, message: msg }),
+        }).then((res) => {
+          if (res.status === 201) {
+            alert("Message sent!");
+            document.getElementById("send-target").value = "";
+            document.getElementById("send-msg").value = "";
+          } else if (res.status === 404) {
+            alert("User not found");
+          } else if (res.status === 422) {
+            alert("Please fill all fields");
+          }
+        });
+      }
+
+      function checkInbox() {
+        const user = document.getElementById("inbox-user").value;
+        const pass = document.getElementById("inbox-pass").value;
+
+        fetch(
+          `/messenger/message?username=${encodeURIComponent(
+            user
+          )}&password=${encodeURIComponent(pass)}`
+        )
+          .then((res) => {
+            if (res.status === 200) {
+              document.getElementById("inbox-user").value = "";
+              document.getElementById("inbox-pass").value = "";
+              return res.json();
+            } else {
+              alert("Wrong user or password");
+              throw new Error("Unauthorized");
+            }
+          })
+          .then((data) => {
+            const header = document.getElementById("inbox-header");
+            header.style.display = "block";
+            header.textContent = `Inbox User: ${user}`;
+
+            const list = document.getElementById("message-list");
+            list.innerHTML = "";
+
+            if (data.length === 0) {
+              const li = document.createElement("li");
+              li.textContent = "No messages in your inbox.";
+              li.style.borderLeftColor = "#ccc";
+              list.appendChild(li);
+            } else {
+              data.forEach((msg) => {
+                const li = document.createElement("li");
+                li.textContent = msg;
+                list.appendChild(li);
+              });
+            }
+          })
+          .catch((err) => console.log(err));
+      }
+    </script>
+  </body>
+</html>

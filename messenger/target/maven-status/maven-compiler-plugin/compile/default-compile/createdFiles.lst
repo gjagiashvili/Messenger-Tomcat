@@ -1,0 +1,7 @@
+com/messenger/MessageServlet.class
+com/messenger/DatabaseManager.class
+com/messenger/MessageValidator.class
+com/messenger/Message.class
+com/messenger/User.class
+com/messenger/Main.class
+com/messenger/UserServlet.class
